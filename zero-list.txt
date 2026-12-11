@@ -1,0 +1,25 @@
+8085\DSA-152680.pdf
+8085\intel-8085_datasheet.pdf
+ARM\elf.pdf
+CP1610\General_Instrument_CP1610.pdf
+DSP56000\DSP56000FM02.pdf
+DSP56000\DSP56000FM03.pdf
+DSP56000\DSP56000FM08.pdf
+HD6301\Hd6301.pdf
+M68000\architecture.pdf
+M68000\MC68020\addendum.pdf
+M68000\MC68040\addendum.pdf
+M68000\MC68060\addendum.pdf
+MC6809\HD63B09, HD63C09 Datasheet.pdf
+MC6809\Motorola MC6809 Datasheet.pdf
+MCS6500\rockwell_r65c02_r65c102_r65c112.rev6.jun_1987.pdf
+MCS-96\MCS-96_809X-90_839X.pdf
+MIPS\79R3041\79R3041_MA_87316.pdf
+MIPS\79R4700\79R4700_MA_51137.pdf
+MIPS\R4000\errata.pdf
+MIPS\RC5000\RC5000_ER_18699.pdf
+SuperH\sh5_abi.pdf
+SuperH\sh5_asm.pdf
+VAX\VAX_archHbkVol1_1977.pdf
+Z80\z80.pdf
+Z80000\Z80000_prelimRefMan_Sep1984.pdf

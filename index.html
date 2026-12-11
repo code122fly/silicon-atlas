@@ -1,0 +1,1041 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>芯图 SILICON ATLAS · 一块硅片里的城市</title>
+  <meta name="description" content="77 种架构按数据手册的真实尺寸建模：拆开封装、裸片与版图，看清核心、缓存、互连怎么排布，信号从哪里出发、停在哪里。">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='7' width='18' height='18' rx='3' fill='none' stroke='%2354e8ff' stroke-width='2'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%2354e8ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211b">
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+
+  <canvas id="circuit-bg" aria-hidden="true"></canvas>
+  <div class="page-veil" aria-hidden="true"></div>
+
+  <header class="site-nav" id="site-nav">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="11" y="11" width="18" height="18" rx="3" />
+        <rect x="17" y="17" width="6" height="6" class="core" />
+        <path d="M15 5v6M20 5v6M25 5v6M15 29v6M20 29v6M25 29v6M5 15h6M5 20h6M5 25h6M29 15h6M29 20h6M29 25h6" />
+      </svg>
+      <span class="brand-text">芯图·SILICON<b>ATLAS</b></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#archive">芯片族谱</a>
+      <a href="#anatomy">结构解剖</a>
+      <a href="#pipeline">工作原理</a>
+      <a href="#datasheet">数据手册</a>
+    </nav>
+    <a class="nav-cta" href="#lab">打开实验室 <span aria-hidden="true">→</span></a>
+    <span class="nav-progress" id="nav-progress" aria-hidden="true"></span>
+  </header>
+
+  <main>
+
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <h1>一块硅片里<br><em>住着一座城市</em></h1>
+        <p class="hero-sub">
+          77 种架构，逐层拆到硅片：核心、缓存、互连怎么排布，信号从哪里出发、停在哪里，都能在模型里看清。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">打开实验室</a>
+          <a class="btn btn-ghost" href="#archive">浏览芯片族谱</a>
+        </div>
+      </div>
+
+      <div class="hero-meta">
+        <div><b id="stat-arch">77</b><span>种架构</span></div>
+        <div><b id="stat-models">77</b><span>颗可拆模型</span></div>
+        <div><b>7</b><span>个封装元素</span></div>
+        <div><b>6</b><span>代封装形态</span></div>
+      </div>
+
+      <div class="scroll-cue" aria-hidden="true"><span></span>SCROLL</div>
+    </section>
+
+    <section class="section lab" id="lab">
+      <div class="section-head reveal">
+        <p class="eyebrow">01 / LAB</p>
+        <h2>挑一颗芯片，从盖子开始拆</h2>
+        <p class="section-desc">
+          从 1959 年的分立逻辑板到今天的芯粒封装，每颗芯片都按数据手册的真实尺寸建模，可以拆开看封装、裸片与版图。
+        </p>
+      </div>
+
+      <div class="lab-shell reveal">
+        <aside class="cpu-side">
+          <div class="cpu-tools">
+            <label class="cpu-search">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.4" />
+                <path d="M13 13l4 4" />
+              </svg>
+              <input id="cpu-search" type="search" placeholder="搜索芯片 / 厂商 / 年份" aria-label="搜索芯片">
+            </label>
+            <div class="cpu-filters" id="cpu-filters" role="group" aria-label="按类别筛选"></div>
+            <div class="cpu-meta-row">
+              <p class="cpu-count" id="cpu-count">77 / 77 颗</p>
+              <div class="cpu-sort" id="cpu-sort" role="group" aria-label="排序方式">
+                <button type="button" data-sort="power" class="on">算力 ↓</button>
+                <button type="button" data-sort="year">年代 ↑</button>
+              </div>
+            </div>
+          </div>
+          <div class="cpu-list" id="cpu-list" aria-label="处理器列表"></div>
+        </aside>
+
+        <div class="stage-wrap">
+          <div class="stage-split" id="stage-split">
+          <div class="stage" id="stage">
+            <div class="stage-grid" aria-hidden="true"></div>
+            <div class="viewer-mount" id="viewer-mount"></div>
+            <div class="hotspot-layer" id="hotspot-layer"></div>
+            <div class="layer-tags" id="layer-tags" aria-hidden="true"></div>
+            <span class="stage-tag" id="stage-tag-a" hidden>A · —</span>
+
+            <div class="stage-toolbar" id="stage-toolbar" role="group" aria-label="视图模式">
+              <button type="button" data-mode="full">完整封装</button>
+              <button type="button" data-mode="explode" class="on">拆解</button>
+              <button type="button" data-mode="die">裸片</button>
+              <span class="stage-mode-note" id="stage-mode-note" hidden>逻辑板 · 分立元件</span>
+            </div>
+
+            <div class="stage-toolbar stage-teach" id="stage-teach" role="group" aria-label="讲解工具">
+              <button type="button" id="stage-present" title="进入讲解模式">讲解</button>
+              <button type="button" id="stage-tour" title="自动巡游镜头">导览</button>
+              <button type="button" id="stage-compare" title="同视角对比两颗芯片">对比</button>
+            </div>
+
+            <div class="stage-toolbar stage-depth" id="depth-switch" role="group" aria-label="讲解深度">
+              <span class="depth-label">深度</span>
+              <button type="button" data-depth="pop">科普</button>
+              <button type="button" data-depth="class" class="on">课堂</button>
+              <button type="button" data-depth="pro">专业</button>
+            </div>
+
+            <div class="tour-hud" id="tour-hud" hidden>
+              <b id="tour-step">1 / 6</b>
+              <span id="tour-name">整体封装</span>
+              <i class="tour-track"><i id="tour-fill"></i></i>
+              <em>点击画面接管</em>
+            </div>
+
+            <div class="stage-zoom" id="stage-zoom" aria-hidden="true">
+              <div class="zoom-head">
+                <b id="zoom-mag">×40</b>
+              </div>
+              <div class="zoom-scale">
+                <i class="zoom-bar" id="zoom-bar"></i>
+                <span class="zoom-label" id="zoom-label">50 µm</span>
+              </div>
+            </div>
+
+            <div class="stage-actions">
+              <button type="button" class="stage-fs" id="stage-fs" aria-label="全屏查看" title="全屏查看">
+                <svg class="fs-open" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />
+                </svg>
+                <svg class="fs-close" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" />
+                </svg>
+              </button>
+              <button type="button" class="stage-reset" id="reset-view">重置视角</button>
+            </div>
+
+            <div class="stage-hint">拖拽旋转 · 点一下画面再滚轮推近 · 点标记看功能区</div>
+
+            <div class="stage-loading" id="stage-loading">
+              <span class="loader"></span>
+              <p>正在构建芯片模型…</p>
+            </div>
+          </div>
+
+          <div class="stage stage-b" id="stage-b" hidden>
+            <div class="stage-grid" aria-hidden="true"></div>
+            <div class="viewer-mount" id="viewer-mount-b"></div>
+            <div class="hotspot-layer hidden" id="hotspot-layer-b"></div>
+            <span class="stage-tag" id="stage-tag-b" hidden>B · —</span>
+            <span class="stage-follow">视角跟随左侧</span>
+            <div class="stage-empty" id="stage-b-empty">在左侧列表选择对比芯片</div>
+          </div>
+
+          <div class="compare-bar" id="compare-bar" hidden>
+            <button type="button" class="cb-side" id="cb-a">A · —</button>
+            <button type="button" class="cb-swap" id="cb-swap" aria-label="交换左右芯片">⇄</button>
+            <button type="button" class="cb-side" id="cb-b">B · 从左侧列表选择</button>
+            <button type="button" class="cb-exit" id="cb-exit">退出对比</button>
+          </div>
+          </div>
+
+          <div class="spec-strip" id="spec-strip"></div>
+        </div>
+
+        <aside class="info-panel" id="info-panel" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section class="section archive" id="archive">
+      <div class="section-head reveal">
+        <p class="eyebrow">02 / ARCHIVE</p>
+        <h2>77 种架构，<em>60 年</em></h2>
+        <p class="section-desc">
+          从 1959 年的 18 位分立晶体管机器，到刻在 3nm 上的异构 SoC。每份档案记下字长、晶体管规模、工艺节点，以及数据通路怎么搭。
+        </p>
+      </div>
+
+      <div class="arch-toolbar reveal">
+        <div class="arch-filters" id="arch-filters" role="group" aria-label="按类别筛选"></div>
+        <label class="arch-search">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.4" />
+            <path d="M13 13l4 4" />
+          </svg>
+          <input id="arch-search" type="search" placeholder="搜索架构 / 厂商 / 指令集" aria-label="搜索架构">
+        </label>
+      </div>
+
+      <div class="arch-meta-row reveal">
+        <p class="arch-count" id="arch-count">共 77 份档案</p>
+      </div>
+
+      <div class="arch-grid" id="arch-grid"></div>
+
+      <p class="arch-footnote reveal">
+        参数取自公开数据手册、厂商白皮书与指令集手册；早期机型的晶体管数与主频为区间或估算值。
+      </p>
+    </section>
+
+    <section class="section anatomy" id="anatomy">
+      <div class="section-head reveal">
+        <p class="eyebrow">03 / ANATOMY</p>
+        <h2>七种零件，<em>拼成一颗芯片</em></h2>
+        <p class="section-desc">
+          一颗芯片由七种零件压合而成：金属盖、硅片、十几层铜互连、有机基板、焊球、引脚与电容。每件各有任务，也各有失效方式。
+        </p>
+      </div>
+
+      <div class="layers">
+        <article class="layer reveal">
+          <span class="layer-index">01</span>
+          <div class="layer-visual ihs" data-layer-visual="ihs" aria-hidden="true"><canvas></canvas><b>IHS</b></div>
+          <h3>散热顶盖 · IHS</h3>
+          <p>镀镍铜盖，先把裸片上的热点摊开，再传给散热器。它与裸片之间用焊料钎焊或导热硅脂：前者导热好，后者便宜、好返修。顶盖四周用密封胶粘在基板上，围出一圈空腔保护裸片。</p>
+          <ul class="layer-facts">
+            <li><i>材料</i><b>铜镀镍</b></li>
+            <li><i>结合</i><b>钎焊 / 硅脂</b></li>
+            <li><i>失效</i><b>硅脂干裂 · 翘曲</b></li>
+          </ul>
+          <span class="layer-tag">金属</span>
+        </article>
+        <article class="layer reveal">
+          <span class="layer-index">02</span>
+          <div class="layer-visual die" data-layer-visual="die" aria-hidden="true"><canvas></canvas><b>DIE</b></div>
+          <h3>裸片 · Die</h3>
+          <p>从一整片晶圆上切下来的单晶硅。晶体管只占最底下几微米，上面 10–15 层铜互连把上亿个晶体管连成电路；最外层的钝化层只留出焊盘窗口对外连接。</p>
+          <ul class="layer-facts">
+            <li><i>基底</i><b>单晶硅</b></li>
+            <li><i>器件</i><b>晶体管 + 互连</b></li>
+            <li><i>对外</i><b>焊盘窗口</b></li>
+          </ul>
+          <span class="layer-tag">单晶硅</span>
+        </article>
+        <article class="layer reveal">
+          <span class="layer-index">03</span>
+          <div class="layer-visual sub" data-layer-visual="sub" aria-hidden="true"><canvas></canvas><b>SUB</b></div>
+          <h3>封装基板 · Substrate</h3>
+          <p>一块多层有机板，高端封装会换成陶瓷或硅转接板。内部埋着 2–20 多层细走线，把裸片上约 0.1 mm 的焊盘扇出成主板能焊的 1 mm 级焊球，同时负责供电与接地。</p>
+          <ul class="layer-facts">
+            <li><i>材料</i><b>有机 / 陶瓷</b></li>
+            <li><i>走线</i><b>2–20+ 层</b></li>
+            <li><i>职责</i><b>扇出 · 供电</b></li>
+          </ul>
+          <span class="layer-tag">有机基板</span>
+        </article>
+      </div>
+
+      <div class="anatomy-sub reveal">
+        <p class="mono">顶盖之外，还有这些零件</p>
+      </div>
+
+      <div class="elements">
+        <article class="element-card reveal">
+          <div class="el-visual stack" aria-hidden="true"></div>
+          <h4>金属互连 · Metal Stack</h4>
+          <p>晶体管之上是 10–15 层铜互连：越靠下越细，贴着晶体管做局部连线；越靠上越粗，走电源与全局时钟。层与层用钨塞过孔打通，线宽从几十纳米放大到几微米。</p>
+          <ul class="layer-facts">
+            <li><i>层数</i><b>10–15</b></li>
+            <li><i>材料</i><b>铜 + 低 k 介质</b></li>
+            <li><i>失效</i><b>电迁移 · 击穿</b></li>
+          </ul>
+        </article>
+        <article class="element-card reveal">
+          <div class="el-visual bump" aria-hidden="true"></div>
+          <h4>焊球与凸点 · Bumps</h4>
+          <p>裸片先靠间距约 150 µm 的微焊凸倒装焊到基板上，基板底部再排 0.3–1 mm 的焊球，整颗芯片靠这些焊球连接主板。焊球同时是信号、供电与散热通道；手机 SoC 还会在它上面再叠一层内存（PoP）。</p>
+          <ul class="layer-facts">
+            <li><i>凸点</i><b>~150 µm</b></li>
+            <li><i>焊球</i><b>0.3–1 mm</b></li>
+            <li><i>失效</i><b>热疲劳开裂</b></li>
+          </ul>
+        </article>
+        <article class="element-card reveal">
+          <div class="el-visual pin" aria-hidden="true"></div>
+          <h4>引脚与焊盘 · Pins</h4>
+          <p>早期芯片把引脚插进插座：8080 用 40 针双列直插（DIP），68000 增加到 64 针；386 改用 132 针针栅阵列（PGA），Alpha 21164PC 为 413 针 IPGA。LGA 把针脚移到主板一侧，i9-13900K 用 1700 个弹性触点连接。</p>
+          <ul class="layer-facts">
+            <li><i>1974</i><b>DIP-40</b></li>
+            <li><i>1985</i><b>PGA-132</b></li>
+            <li><i>2022</i><b>LGA-1700</b></li>
+          </ul>
+        </article>
+        <article class="element-card reveal">
+          <div class="el-visual cap" aria-hidden="true"></div>
+          <h4>去耦电容 · Decoupling</h4>
+          <p>裸片四周的小电容负责就近补电：核心在时钟边沿瞬间拉大电流时，它们把电源纹波压住。电容越靠近裸片，回路电感越小，补偿越有效，所以总是紧贴裸片排布。</p>
+          <ul class="layer-facts">
+            <li><i>位置</i><b>裸片四周</b></li>
+            <li><i>作用</i><b>稳压 · 滤高频</b></li>
+            <li><i>失效</i><b>容值衰减</b></li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="pkg-road reveal">
+        <div class="pkg-road-head">
+          <span class="mono">PACKAGE EVOLUTION</span>
+          <b>六十年，六种封装形态</b>
+        </div>
+        <ol class="pkg-steps">
+          <li class="pkg-step">
+            <time>1959</time>
+            <b>逻辑板 · PDP-1</b>
+            <p>分立晶体管焊在插卡逻辑板上，整机占四个机柜，还没有芯片级封装。</p>
+          </li>
+          <li class="pkg-step">
+            <time>1974</time>
+            <b>DIP-40 · Intel 8080</b>
+            <p>整颗 CPU 装进 40 针双列直插，通孔插装成为行业标准。</p>
+          </li>
+          <li class="pkg-step">
+            <time>1985</time>
+            <b>PGA-132 · Intel 80386</b>
+            <p>引脚从四周移到整个底面，132 根针同时供电与传信号。</p>
+          </li>
+          <li class="pkg-step">
+            <time>1997</time>
+            <b>IPGA-413 · Alpha 21164PC</b>
+            <p>413 针交错针栅阵列（IPGA），针距更密，容纳更多电源与信号引脚。</p>
+          </li>
+          <li class="pkg-step">
+            <time>2022</time>
+            <b>LGA-1700 · Core i9-13900K</b>
+            <p>针脚消失，1700 个触点压在主板弹片上，便于高密度供电。</p>
+          </li>
+          <li class="pkg-step">
+            <time>2020s</time>
+            <b>MCM / PoP · 芯粒时代</b>
+            <p>Ryzen 9 7950X 用两颗 CCD 芯粒，手机 SoC 用 PoP 叠层，封装承担起系统集成。</p>
+          </li>
+        </ol>
+        <p class="pkg-foot">
+          针数与封装型号取自厂商数据手册；同一型号常有多种封装，下表各列一种。
+        </p>
+      </div>
+
+      <div class="pkg-scale reveal">
+        <div class="pkg-road-head">
+          <span class="mono">TRUE SCALE</span>
+          <b>封装与裸片的真实尺寸</b>
+        </div>
+        <div class="scale-table" role="table" aria-label="封装与裸片真实尺寸">
+          <div class="scale-row scale-head" role="row">
+            <span role="columnheader">芯片</span>
+            <span role="columnheader">封装</span>
+            <span role="columnheader">封装外形</span>
+            <span role="columnheader">引脚</span>
+            <span role="columnheader">裸片</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>Intel 8080</b><i>1974</i></span>
+            <span role="cell">DIP-40 陶瓷</span>
+            <span role="cell">52.3 × 13.9 mm</span>
+            <span role="cell">40 · 2.54 mm</span>
+            <span role="cell">4.5 × 4.5 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>Motorola 68000</b><i>1979</i></span>
+            <span role="cell">DIP-64 陶瓷</span>
+            <span role="cell">81.3 × 22.9 mm</span>
+            <span role="cell">64 · 2.54 mm</span>
+            <span role="cell">5.9 × 5.7 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>Intel 80386</b><i>1985</i></span>
+            <span role="cell">CPGA-132</span>
+            <span role="cell">38.1 × 38.1 mm</span>
+            <span role="cell">132 · 14 × 14</span>
+            <span role="cell">10.4 × 10.4 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>Intel 80960</b><i>1988</i></span>
+            <span role="cell">CPGA-132</span>
+            <span role="cell">38.1 × 38.1 mm</span>
+            <span role="cell">132 · 14 × 14</span>
+            <span role="cell">7.0 × 7.0 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>DEC Alpha 21064</b><i>1992</i></span>
+            <span role="cell">PGA-431</span>
+            <span role="cell">61.72 × 61.72 mm</span>
+            <span role="cell">431 · 24 × 23</span>
+            <span role="cell">15.3 × 15.3 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>Intel Core i9-13900K</b><i>2022</i></span>
+            <span role="cell">LGA-1700</span>
+            <span role="cell">45.0 × 37.5 mm</span>
+            <span role="cell">1700 · 1.0 mm</span>
+            <span role="cell">23.7 × 10.8 mm</span>
+          </div>
+          <div class="scale-row" role="row">
+            <span role="cell"><b>AMD Ryzen 9 7950X</b><i>2022</i></span>
+            <span role="cell">AM5 · MCM</span>
+            <span role="cell">40.0 × 40.0 mm</span>
+            <span role="cell">1718 · 1.0 mm</span>
+            <span role="cell">26.5 × 11.5 mm</span>
+          </div>
+        </div>
+        <p class="pkg-foot">
+          尺寸取自厂商数据手册的机械图：80960KA 标注 132 针 CPGA、2.54 mm 间距、14 × 14 阵列（内部 8 × 8 无针）；21064 手册 Figure 10-1 标注 431 针、61.72 mm 见方；21164PC 手册 Figure 21 标注 413 针 IPGA、49.78 mm 见方。
+          三维场景以最长边归一化，封装与裸片按手册中的真实比例建模：8080 的 DIP-40 中，4.5 mm 的裸片不到 52.3 mm 封装长度的十分之一。
+        </p>
+      </div>
+    </section>
+
+    <section class="section pipeline" id="pipeline">
+      <div class="section-head reveal">
+        <p class="eyebrow">04 / PIPELINE</p>
+        <h2>一条指令，五段流水</h2>
+        <p class="section-desc">五个阶段同时处理五条不同的指令。</p>
+      </div>
+
+      <div class="pipe">
+        <div class="pipe-step reveal">
+          <span class="pipe-no">01</span>
+          <h3>取指</h3>
+          <p>程序计数器指向下一条指令，从 L1 指令缓存读出这条指令。</p>
+        </div>
+        <div class="pipe-step reveal">
+          <span class="pipe-no">02</span>
+          <h3>译码</h3>
+          <p>机器码被翻译成微操作，同时识别操作数与数据依赖。</p>
+        </div>
+        <div class="pipe-step reveal">
+          <span class="pipe-no">03</span>
+          <h3>调度</h3>
+          <p>乱序调度器把微操作分发给空闲的执行单元，互不依赖的可以并行。</p>
+        </div>
+        <div class="pipe-step reveal">
+          <span class="pipe-no">04</span>
+          <h3>执行</h3>
+          <p>整数、浮点、访存单元同时工作，分支预测减少流水线停顿。</p>
+        </div>
+        <div class="pipe-step reveal">
+          <span class="pipe-no">05</span>
+          <h3>写回</h3>
+          <p>结果写回寄存器并提交，对软件保持顺序执行的表象。</p>
+        </div>
+      </div>
+
+      <div class="pipe-note reveal">
+        <span class="mono">CLOCK</span>
+        <p>5.8 GHz 的时钟周期约 0.17 纳秒，流水线每个周期推进一步。</p>
+      </div>
+    </section>
+
+    <section class="section datasheet" id="datasheet">
+      <div class="section-head reveal">
+        <p class="eyebrow">05 / DATASHEET</p>
+        <h2>一份数据手册，<em>五种读法</em></h2>
+        <p class="section-desc">
+          厂商手册把一颗芯片拆成引脚、时序、指令编码、电气参数和机械图。以 8085A 为例逐页读，再对照 68000、ARM 与 Alpha；194 份手册都能按同样五页翻阅原文。扫描件没有文本层，按 OCR 定位章节并显示原件页；同族有文本手册时可直接切换。
+        </p>
+      </div>
+
+      <div class="ds reveal">
+        <div class="ds-tabs" role="tablist" aria-label="数据手册章节">
+          <button type="button" role="tab" data-ds="pin" class="on" aria-selected="true">引脚</button>
+          <button type="button" role="tab" data-ds="timing" aria-selected="false">时序</button>
+          <button type="button" role="tab" data-ds="opcode" aria-selected="false">指令编码</button>
+          <button type="button" role="tab" data-ds="electric" aria-selected="false">电气</button>
+          <button type="button" role="tab" data-ds="package" aria-selected="false">封装</button>
+        </div>
+
+        <div class="ds-body">
+          <div class="ds-figure">
+
+            <div class="ds-panel" data-panel="pin">
+              <svg class="ds-svg" viewBox="0 0 760 460" role="img" aria-label="8085A 四十脚 DIP 引脚图">
+                <rect x="280" y="40" width="200" height="380" rx="10" fill="rgba(10,20,27,.85)" stroke="rgba(120,200,225,.3)" />
+                <path d="M362 40a18 18 0 0 0 36 0" fill="none" stroke="rgba(120,200,225,.35)" />
+                <text x="380" y="218" text-anchor="middle" fill="#e8f4f8" font-size="20" letter-spacing="3">8085A</text>
+                <text x="380" y="240" text-anchor="middle" fill="#5c717c" font-size="9" letter-spacing="2">40-PIN DIP</text>
+
+                <g stroke="rgba(120,200,225,.28)">
+                  <line x1="250" y1="58" x2="280" y2="58" /><line x1="250" y1="75.5" x2="280" y2="75.5" />
+                  <line x1="250" y1="93" x2="280" y2="93" /><line x1="250" y1="110.5" x2="280" y2="110.5" />
+                  <line x1="250" y1="128" x2="280" y2="128" /><line x1="250" y1="145.5" x2="280" y2="145.5" />
+                  <line x1="250" y1="163" x2="280" y2="163" /><line x1="250" y1="180.5" x2="280" y2="180.5" />
+                  <line x1="250" y1="198" x2="280" y2="198" /><line x1="250" y1="215.5" x2="280" y2="215.5" />
+                  <line x1="250" y1="233" x2="280" y2="233" /><line x1="250" y1="250.5" x2="280" y2="250.5" />
+                  <line x1="250" y1="268" x2="280" y2="268" /><line x1="250" y1="285.5" x2="280" y2="285.5" />
+                  <line x1="250" y1="303" x2="280" y2="303" /><line x1="250" y1="320.5" x2="280" y2="320.5" />
+                  <line x1="250" y1="338" x2="280" y2="338" /><line x1="250" y1="355.5" x2="280" y2="355.5" />
+                  <line x1="250" y1="373" x2="280" y2="373" /><line x1="250" y1="390.5" x2="280" y2="390.5" />
+                  <line x1="480" y1="58" x2="510" y2="58" /><line x1="480" y1="75.5" x2="510" y2="75.5" />
+                  <line x1="480" y1="93" x2="510" y2="93" /><line x1="480" y1="110.5" x2="510" y2="110.5" />
+                  <line x1="480" y1="128" x2="510" y2="128" /><line x1="480" y1="145.5" x2="510" y2="145.5" />
+                  <line x1="480" y1="163" x2="510" y2="163" /><line x1="480" y1="180.5" x2="510" y2="180.5" />
+                  <line x1="480" y1="198" x2="510" y2="198" /><line x1="480" y1="215.5" x2="510" y2="215.5" />
+                  <line x1="480" y1="233" x2="510" y2="233" /><line x1="480" y1="250.5" x2="510" y2="250.5" />
+                  <line x1="480" y1="268" x2="510" y2="268" /><line x1="480" y1="285.5" x2="510" y2="285.5" />
+                  <line x1="480" y1="303" x2="510" y2="303" /><line x1="480" y1="320.5" x2="510" y2="320.5" />
+                  <line x1="480" y1="338" x2="510" y2="338" /><line x1="480" y1="355.5" x2="510" y2="355.5" />
+                  <line x1="480" y1="373" x2="510" y2="373" /><line x1="480" y1="390.5" x2="510" y2="390.5" />
+                </g>
+
+                <g font-size="9" text-anchor="end">
+                  <text x="242" y="61" fill="#7fa0ae">X1</text>
+                  <text x="242" y="78.5" fill="#7fa0ae">X2</text>
+                  <text x="242" y="96" fill="#7fa0ae">RESET OUT</text>
+                  <text x="242" y="113.5" fill="#9ab3bf">SOD</text>
+                  <text x="242" y="131" fill="#9ab3bf">SID</text>
+                  <text x="242" y="148.5" fill="#e8f4f8">TRAP</text>
+                  <text x="242" y="166" fill="#e8f4f8">RST 7.5</text>
+                  <text x="242" y="183.5" fill="#e8f4f8">RST 6.5</text>
+                  <text x="242" y="201" fill="#e8f4f8">RST 5.5</text>
+                  <text x="242" y="218.5" fill="#e8f4f8">INTR</text>
+                  <text x="242" y="236" fill="#e8f4f8">INTA</text>
+                  <text x="242" y="253.5" fill="#54e8ff">AD0</text>
+                  <text x="242" y="271" fill="#54e8ff">AD1</text>
+                  <text x="242" y="288.5" fill="#54e8ff">AD2</text>
+                  <text x="242" y="306" fill="#54e8ff">AD3</text>
+                  <text x="242" y="323.5" fill="#54e8ff">AD4</text>
+                  <text x="242" y="341" fill="#54e8ff">AD5</text>
+                  <text x="242" y="358.5" fill="#54e8ff">AD6</text>
+                  <text x="242" y="376" fill="#54e8ff">AD7</text>
+                  <text x="242" y="393.5" fill="#c98a4b">VSS</text>
+                </g>
+                <g font-size="7" fill="#5c717c" text-anchor="start">
+                  <text x="288" y="61">1</text><text x="288" y="78.5">2</text><text x="288" y="96">3</text><text x="288" y="113.5">4</text>
+                  <text x="288" y="131">5</text><text x="288" y="148.5">6</text><text x="288" y="166">7</text><text x="288" y="183.5">8</text>
+                  <text x="288" y="201">9</text><text x="288" y="218.5">10</text><text x="288" y="236">11</text><text x="288" y="253.5">12</text>
+                  <text x="288" y="271">13</text><text x="288" y="288.5">14</text><text x="288" y="306">15</text><text x="288" y="323.5">16</text>
+                  <text x="288" y="341">17</text><text x="288" y="358.5">18</text><text x="288" y="376">19</text><text x="288" y="393.5">20</text>
+                </g>
+
+                <g font-size="9" text-anchor="start">
+                  <text x="518" y="61" fill="#c98a4b">VCC</text>
+                  <text x="518" y="78.5" fill="#9ab3bf">HOLD</text>
+                  <text x="518" y="96" fill="#9ab3bf">HLDA</text>
+                  <text x="518" y="113.5" fill="#7fa0ae">CLK OUT</text>
+                  <text x="518" y="131" fill="#7fa0ae">RESET IN</text>
+                  <text x="518" y="148.5" fill="#a8c0cc">READY</text>
+                  <text x="518" y="166" fill="#a8c0cc">IO/M</text>
+                  <text x="518" y="183.5" fill="#a8c0cc">S1</text>
+                  <text x="518" y="201" fill="#a8c0cc">RD</text>
+                  <text x="518" y="218.5" fill="#a8c0cc">WR</text>
+                  <text x="518" y="236" fill="#54e8ff">ALE</text>
+                  <text x="518" y="253.5" fill="#a8c0cc">S0</text>
+                  <text x="518" y="271" fill="#54e8ff">A15</text>
+                  <text x="518" y="288.5" fill="#54e8ff">A14</text>
+                  <text x="518" y="306" fill="#54e8ff">A13</text>
+                  <text x="518" y="323.5" fill="#54e8ff">A12</text>
+                  <text x="518" y="341" fill="#54e8ff">A11</text>
+                  <text x="518" y="358.5" fill="#54e8ff">A10</text>
+                  <text x="518" y="376" fill="#54e8ff">A9</text>
+                  <text x="518" y="393.5" fill="#54e8ff">A8</text>
+                </g>
+                <g font-size="7" fill="#5c717c" text-anchor="end">
+                  <text x="472" y="61">40</text><text x="472" y="78.5">39</text><text x="472" y="96">38</text><text x="472" y="113.5">37</text>
+                  <text x="472" y="131">36</text><text x="472" y="148.5">35</text><text x="472" y="166">34</text><text x="472" y="183.5">33</text>
+                  <text x="472" y="201">32</text><text x="472" y="218.5">31</text><text x="472" y="236">30</text><text x="472" y="253.5">29</text>
+                  <text x="472" y="271">28</text><text x="472" y="288.5">27</text><text x="472" y="306">26</text><text x="472" y="323.5">25</text>
+                  <text x="472" y="341">24</text><text x="472" y="358.5">23</text><text x="472" y="376">22</text><text x="472" y="393.5">21</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="ds-panel" data-panel="timing" hidden>
+              <svg class="ds-svg" viewBox="0 0 760 380" role="img" aria-label="8085 机器周期时序图">
+                <g stroke="rgba(120,200,225,.16)" stroke-dasharray="3 5">
+                  <line x1="240" y1="50" x2="240" y2="330" /><line x1="390" y1="50" x2="390" y2="330" /><line x1="540" y1="50" x2="540" y2="330" />
+                </g>
+                <g font-size="10" fill="#5c717c" text-anchor="middle">
+                  <text x="165" y="44">T1</text><text x="315" y="44">T2</text><text x="465" y="44">T3</text><text x="615" y="44">T4</text>
+                </g>
+                <g font-size="10" fill="#8198a4" text-anchor="end">
+                  <text x="80" y="86">CLK</text><text x="80" y="155">ALE</text><text x="80" y="228">AD0–7</text><text x="80" y="305">RD</text>
+                </g>
+
+                <path d="M90 66H165V96H240V66H315V96H390V66H465V96H540V66H615V96H690" fill="none" stroke="#8198a4" stroke-width="1.6" />
+                <path d="M90 140H240V170H690" fill="none" stroke="#54e8ff" stroke-width="1.8" />
+
+                <rect x="95" y="206" width="140" height="34" rx="4" fill="rgba(84,232,255,.1)" stroke="rgba(84,232,255,.4)" />
+                <rect x="245" y="206" width="290" height="34" rx="4" fill="rgba(201,138,75,.12)" stroke="rgba(201,138,75,.45)" />
+                <rect x="545" y="206" width="140" height="34" rx="4" fill="none" stroke="rgba(120,200,225,.22)" stroke-dasharray="4 4" />
+                <g font-size="10" text-anchor="middle">
+                  <text x="165" y="228" fill="#54e8ff">A0–A7 · 地址</text>
+                  <text x="390" y="228" fill="#c98a4b">D0–D7 · 数据</text>
+                  <text x="615" y="228" fill="#5c717c">高阻 / 内部</text>
+                </g>
+
+                <path d="M90 290H240V320H540V290H690" fill="none" stroke="#e8f4f8" stroke-width="1.6" />
+
+                <g font-size="10" fill="#54e8ff">
+                  <text x="248" y="192">ALE 下降沿锁存地址</text>
+                </g>
+                <path d="M300 196V204" stroke="#54e8ff" stroke-width="1.2" marker-end="url(#dsArrow)" />
+                <defs>
+                  <marker id="dsArrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0 0l8 4-8 4z" fill="#54e8ff" />
+                  </marker>
+                </defs>
+                <text x="90" y="352" font-size="9.5" fill="#5c717c">一个机器周期 = 3–6 个 T 状态；一条指令 = 1–5 个机器周期。</text>
+              </svg>
+            </div>
+
+            <div class="ds-panel" data-panel="opcode" hidden>
+              <svg class="ds-svg" viewBox="0 0 760 420" role="img" aria-label="8085 操作码位域与寄存器编码">
+                <g font-size="9" fill="#5c717c" text-anchor="middle">
+                  <text x="94" y="40">D7</text><text x="166" y="40">D6</text><text x="238" y="40">D5</text><text x="310" y="40">D4</text>
+                  <text x="382" y="40">D3</text><text x="454" y="40">D2</text><text x="526" y="40">D1</text><text x="598" y="40">D0</text>
+                </g>
+                <g>
+                  <rect x="60" y="52" width="68" height="54" rx="4" fill="rgba(84,232,255,.08)" stroke="rgba(84,232,255,.32)" />
+                  <rect x="132" y="52" width="68" height="54" rx="4" fill="rgba(84,232,255,.08)" stroke="rgba(84,232,255,.32)" />
+                  <rect x="204" y="52" width="68" height="54" rx="4" fill="rgba(201,138,75,.1)" stroke="rgba(201,138,75,.38)" />
+                  <rect x="276" y="52" width="68" height="54" rx="4" fill="rgba(201,138,75,.1)" stroke="rgba(201,138,75,.38)" />
+                  <rect x="348" y="52" width="68" height="54" rx="4" fill="rgba(201,138,75,.1)" stroke="rgba(201,138,75,.38)" />
+                  <rect x="420" y="52" width="68" height="54" rx="4" fill="rgba(232,244,248,.05)" stroke="rgba(232,244,248,.22)" />
+                  <rect x="492" y="52" width="68" height="54" rx="4" fill="rgba(232,244,248,.05)" stroke="rgba(232,244,248,.22)" />
+                  <rect x="564" y="52" width="68" height="54" rx="4" fill="rgba(232,244,248,.05)" stroke="rgba(232,244,248,.22)" />
+                </g>
+                <g font-size="22" text-anchor="middle" fill="#e8f4f8">
+                  <text x="94" y="88">0</text><text x="166" y="88">1</text><text x="238" y="88">0</text><text x="310" y="88">0</text>
+                  <text x="382" y="88">0</text><text x="454" y="88">0</text><text x="526" y="88">0</text><text x="598" y="88">1</text>
+                </g>
+
+                <g stroke="rgba(120,200,225,.4)" fill="none">
+                  <path d="M60 124v8h140v-8" /><path d="M204 124v8h212v-8" /><path d="M420 124v8h212v-8" />
+                </g>
+                <g font-size="9.5" text-anchor="middle">
+                  <text x="130" y="148" fill="#54e8ff">01 · 操作类型</text>
+                  <text x="310" y="148" fill="#c98a4b">DDD · 目的寄存器</text>
+                  <text x="526" y="148" fill="#e8f4f8">SSS · 源寄存器</text>
+                </g>
+
+                <g font-size="11" fill="#a9bfc9">
+                  <text x="60" y="186" fill="#5c717c">寄存器编码</text>
+                  <text x="60" y="214">000  B</text><text x="60" y="238">001  C</text><text x="60" y="262">010  D</text><text x="60" y="286">011  E</text>
+                  <text x="210" y="214">100  H</text><text x="210" y="238">101  L</text><text x="210" y="262" fill="#54e8ff">110  M · HL 指向的内存</text><text x="210" y="286">111  A</text>
+                </g>
+
+                <rect x="430" y="180" width="270" height="118" rx="8" fill="rgba(84,232,255,.04)" stroke="rgba(120,200,225,.22)" />
+                <g font-size="11" fill="#8198a4">
+                  <text x="448" y="204">MOV B, C</text>
+                  <text x="448" y="232" fill="#e8f4f8" letter-spacing="2">01 000 001</text>
+                  <text x="448" y="258" fill="#54e8ff">= 0x41</text>
+                  <text x="448" y="282" fill="#c98a4b">5 个 T 状态</text>
+                </g>
+
+                <g font-size="10" text-anchor="middle">
+                  <rect x="60" y="326" width="150" height="58" rx="6" fill="rgba(232,244,248,.03)" stroke="rgba(120,200,225,.18)" />
+                  <text x="135" y="348" fill="#e8f4f8">00</text><text x="135" y="368" fill="#5c717c">杂项 / 立即数</text>
+                  <rect x="222" y="326" width="150" height="58" rx="6" fill="rgba(84,232,255,.05)" stroke="rgba(84,232,255,.26)" />
+                  <text x="297" y="348" fill="#54e8ff">01</text><text x="297" y="368" fill="#5c717c">MOV 块</text>
+                  <rect x="384" y="326" width="150" height="58" rx="6" fill="rgba(201,138,75,.06)" stroke="rgba(201,138,75,.26)" />
+                  <text x="459" y="348" fill="#c98a4b">10</text><text x="459" y="368" fill="#5c717c">ALU A, r</text>
+                  <rect x="546" y="326" width="150" height="58" rx="6" fill="rgba(232,244,248,.03)" stroke="rgba(120,200,225,.18)" />
+                  <text x="621" y="348" fill="#e8f4f8">11</text><text x="621" y="368" fill="#5c717c">控制 / 跳转 / 栈</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="ds-panel" data-panel="electric" hidden>
+              <svg class="ds-svg" viewBox="0 0 760 420" role="img" aria-label="8080 与 8085 供电对比及 TTL 电平">
+                <text x="60" y="56" font-size="10" fill="#5c717c">8080 · 三路电源</text>
+                <g stroke="#c98a4b" stroke-width="1.6">
+                  <line x1="60" y1="100" x2="160" y2="100" /><line x1="60" y1="132" x2="160" y2="132" /><line x1="60" y1="164" x2="160" y2="164" />
+                </g>
+                <g font-size="10" fill="#c98a4b" text-anchor="end">
+                  <text x="54" y="103">+12V</text><text x="54" y="135">+5V</text><text x="54" y="167">−5V</text>
+                </g>
+                <rect x="160" y="80" width="130" height="104" rx="8" fill="rgba(10,20,27,.85)" stroke="rgba(120,200,225,.28)" />
+                <text x="225" y="138" font-size="13" fill="#e8f4f8" text-anchor="middle">8080</text>
+
+                <text x="420" y="56" font-size="10" fill="#5c717c">8085 · 单路 +5V</text>
+                <line x1="420" y1="132" x2="520" y2="132" stroke="#c98a4b" stroke-width="1.6" />
+                <text x="414" y="135" font-size="10" fill="#c98a4b" text-anchor="end">+5V</text>
+                <rect x="520" y="106" width="130" height="104" rx="8" fill="rgba(10,20,27,.85)" stroke="rgba(120,200,225,.28)" />
+                <text x="585" y="164" font-size="13" fill="#e8f4f8" text-anchor="middle">8085</text>
+                <text x="420" y="234" font-size="9.5" fill="#5c717c">片内时钟发生器，外接晶体即可。</text>
+
+                <g font-size="10" fill="#8198a4" text-anchor="end">
+                  <text x="66" y="284">5.0 V</text><text x="66" y="318">2.4 V</text><text x="66" y="338">2.0 V</text><text x="66" y="378">0.8 V</text><text x="66" y="394">0.45 V</text>
+                </g>
+                <g stroke="rgba(120,200,225,.22)">
+                  <line x1="74" y1="280" x2="700" y2="280" /><line x1="74" y1="314" x2="700" y2="314" />
+                  <line x1="74" y1="334" x2="700" y2="334" /><line x1="74" y1="374" x2="700" y2="374" />
+                  <line x1="74" y1="390" x2="700" y2="390" /><line x1="74" y1="410" x2="700" y2="410" />
+                </g>
+                <rect x="74" y="280" width="626" height="34" fill="rgba(84,232,255,.08)" />
+                <rect x="74" y="334" width="626" height="40" fill="rgba(201,138,75,.08)" />
+                <rect x="74" y="374" width="626" height="36" fill="rgba(84,232,255,.05)" />
+                <g font-size="9.5" fill="#a9bfc9">
+                  <text x="86" y="302">有效高 · 输入 ≥ 2.0 V，输出保证 ≥ 2.4 V</text>
+                  <text x="86" y="358" fill="#c98a4b">不确定区 · 0.8 – 2.0 V</text>
+                  <text x="86" y="396">有效低 · 输入 ≤ 0.8 V，输出保证 ≤ 0.45 V</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="ds-panel" data-panel="package" hidden>
+              <svg class="ds-svg" viewBox="0 0 760 420" role="img" aria-label="PDIP-40 封装机械图">
+                <g stroke="rgba(120,200,225,.3)">
+                  <rect x="150" y="76" width="460" height="120" rx="6" fill="rgba(10,20,27,.85)" />
+                </g>
+                <circle cx="172" cy="136" r="5" fill="none" stroke="#54e8ff" />
+                <g fill="rgba(120,200,225,.28)">
+                  <rect x="158" y="60" width="9" height="16" /><rect x="181" y="60" width="9" height="16" /><rect x="204" y="60" width="9" height="16" />
+                  <rect x="227" y="60" width="9" height="16" /><rect x="250" y="60" width="9" height="16" /><rect x="273" y="60" width="9" height="16" />
+                  <rect x="296" y="60" width="9" height="16" /><rect x="319" y="60" width="9" height="16" /><rect x="342" y="60" width="9" height="16" />
+                  <rect x="365" y="60" width="9" height="16" /><rect x="388" y="60" width="9" height="16" /><rect x="411" y="60" width="9" height="16" />
+                  <rect x="434" y="60" width="9" height="16" /><rect x="457" y="60" width="9" height="16" /><rect x="480" y="60" width="9" height="16" />
+                  <rect x="503" y="60" width="9" height="16" /><rect x="526" y="60" width="9" height="16" /><rect x="549" y="60" width="9" height="16" />
+                  <rect x="572" y="60" width="9" height="16" /><rect x="595" y="60" width="9" height="16" />
+                  <rect x="158" y="196" width="9" height="16" /><rect x="181" y="196" width="9" height="16" /><rect x="204" y="196" width="9" height="16" />
+                  <rect x="227" y="196" width="9" height="16" /><rect x="250" y="196" width="9" height="16" /><rect x="273" y="196" width="9" height="16" />
+                  <rect x="296" y="196" width="9" height="16" /><rect x="319" y="196" width="9" height="16" /><rect x="342" y="196" width="9" height="16" />
+                  <rect x="365" y="196" width="9" height="16" /><rect x="388" y="196" width="9" height="16" /><rect x="411" y="196" width="9" height="16" />
+                  <rect x="434" y="196" width="9" height="16" /><rect x="457" y="196" width="9" height="16" /><rect x="480" y="196" width="9" height="16" />
+                  <rect x="503" y="196" width="9" height="16" /><rect x="526" y="196" width="9" height="16" /><rect x="549" y="196" width="9" height="16" />
+                  <rect x="572" y="196" width="9" height="16" /><rect x="595" y="196" width="9" height="16" />
+                </g>
+                <g stroke="rgba(120,200,225,.35)">
+                  <line x1="150" y1="36" x2="150" y2="52" /><line x1="610" y1="36" x2="610" y2="52" /><line x1="150" y1="44" x2="610" y2="44" />
+                  <line x1="640" y1="76" x2="656" y2="76" /><line x1="640" y1="196" x2="656" y2="196" /><line x1="648" y1="76" x2="648" y2="196" />
+                </g>
+                <g font-size="9.5" fill="#8198a4" text-anchor="middle">
+                  <text x="380" y="30">52.26 mm</text>
+                  <text x="694" y="140" transform="rotate(90 694 140)">15.24 mm</text>
+                  <text x="380" y="242">俯视 · 40 脚，引脚间距 2.54 mm</text>
+                </g>
+
+                <rect x="150" y="300" width="460" height="46" rx="4" fill="rgba(10,20,27,.85)" stroke="rgba(120,200,225,.3)" />
+                <g fill="rgba(120,200,225,.28)">
+                  <rect x="158" y="346" width="9" height="26" /><rect x="204" y="346" width="9" height="26" /><rect x="250" y="346" width="9" height="26" />
+                  <rect x="296" y="346" width="9" height="26" /><rect x="342" y="346" width="9" height="26" /><rect x="388" y="346" width="9" height="26" />
+                  <rect x="434" y="346" width="9" height="26" /><rect x="480" y="346" width="9" height="26" /><rect x="526" y="346" width="9" height="26" />
+                  <rect x="572" y="346" width="9" height="26" />
+                </g>
+                <g stroke="rgba(120,200,225,.35)">
+                  <line x1="120" y1="300" x2="136" y2="300" /><line x1="120" y1="346" x2="136" y2="346" /><line x1="128" y1="300" x2="128" y2="346" />
+                  <line x1="204" y1="384" x2="204" y2="398" /><line x1="250" y1="384" x2="250" y2="398" /><line x1="204" y1="392" x2="250" y2="392" />
+                </g>
+                <g font-size="9.5" fill="#8198a4">
+                  <text x="112" y="327" text-anchor="end">3.94 mm</text>
+                  <text x="227" y="414" text-anchor="middle">2.54 mm</text>
+                  <text x="380" y="290" text-anchor="middle" fill="#5c717c">侧视</text>
+                </g>
+              </svg>
+            </div>
+
+          </div>
+
+          <div class="ds-notes">
+            <div class="ds-note" data-notes="pin">
+              <i>01</i>
+              <p>40 根引脚里，16 根地址、8 根数据传信息，其余是控制、中断、时钟与电源。</p>
+            </div>
+            <div class="ds-note" data-notes="pin">
+              <i>02</i>
+              <p>AD0–AD7 在 T1 送低 8 位地址，从 T2 起改送数据。省引脚，但必须外接锁存器把地址留住。</p>
+            </div>
+            <div class="ds-note" data-notes="pin">
+              <i>03</i>
+              <p>8085 把时钟发生器放进芯片，外接晶体即可；8080 还要额外的 8224 时钟芯片。</p>
+            </div>
+            <div class="ds-note" data-notes="pin">
+              <i>04</i>
+              <p>中断从五根线进入，优先级由高到低：TRAP、RST 7.5、RST 6.5、RST 5.5、INTR。</p>
+            </div>
+
+            <div class="ds-note" data-notes="timing" hidden>
+              <i>01</i>
+              <p>一个机器周期 3–6 个 T 状态，一条指令 1–5 个机器周期；周期数在手册里逐条列出。</p>
+            </div>
+            <div class="ds-note" data-notes="timing" hidden>
+              <i>02</i>
+              <p>ALE 在 T1 拉高，下降沿把 AD0–AD7 上的地址锁进 74LS373，之后总线才能改送数据。</p>
+            </div>
+            <div class="ds-note" data-notes="timing" hidden>
+              <i>03</i>
+              <p>8080 的 T 状态可以在 480 ns 到 2 µs 之间；3 MHz 的 8085，最短一条指令约 1.3 µs。</p>
+            </div>
+            <div class="ds-note" data-notes="timing" hidden>
+              <i>04</i>
+              <p>慢速存储器靠 READY 线拉低插入等待周期，把一次读周期从 3 个 T 状态延长到任意长度。</p>
+            </div>
+
+            <div class="ds-note" data-notes="opcode" hidden>
+              <i>01</i>
+              <p>8 位操作码不是随机查表：高 2 位分区，中间 3 位目的寄存器，低 3 位源寄存器。</p>
+            </div>
+            <div class="ds-note" data-notes="opcode" hidden>
+              <i>02</i>
+              <p>MOV B,C 编码为 01 000 001，即 0x41。把 110 当作源或目的，就是访问 HL 指向的内存。</p>
+            </div>
+            <div class="ds-note" data-notes="opcode" hidden>
+              <i>03</i>
+              <p>8080 有 244 个有效操作码；8085 补上 RIM 与 SIM，共 246 个。</p>
+            </div>
+            <div class="ds-note" data-notes="opcode" hidden>
+              <i>04</i>
+              <p>立即数放在操作码的下一个字节：MOV A,3AH 占 2 字节，寄存器间的 MOV 只占 1 字节。</p>
+            </div>
+
+            <div class="ds-note" data-notes="electric" hidden>
+              <i>01</i>
+              <p>8080 要三路电源：+5V、+12V、−5V。8085 只用 +5V，外围电路随之简化。</p>
+            </div>
+            <div class="ds-note" data-notes="electric" hidden>
+              <i>02</i>
+              <p>TTL 电平：输入 ≥ 2.0V 算高、≤ 0.8V 算低；输出保证 ≥ 2.4V 与 ≤ 0.45V。</p>
+            </div>
+            <div class="ds-note" data-notes="electric" hidden>
+              <i>03</i>
+              <p>8085A 最高 3.03 MHz，Icc 上限 170 mA，整颗芯片的功耗在 1W 量级。</p>
+            </div>
+            <div class="ds-note" data-notes="electric" hidden>
+              <i>04</i>
+              <p>直流参数表还给出输入漏电流与输出驱动电流，用它们才能算出总线能挂几个 TTL 负载。</p>
+            </div>
+
+            <div class="ds-note" data-notes="package" hidden>
+              <i>01</i>
+              <p>PDIP-40：体长 52.26 mm，跨距 15.24 mm，引脚间距 2.54 mm，引脚宽 0.46 mm。</p>
+            </div>
+            <div class="ds-note" data-notes="package" hidden>
+              <i>02</i>
+              <p>机械图上的每个数字，都会变成 PCB 封装库里的一个焊盘坐标；错 0.1 mm 就可能装不进去。</p>
+            </div>
+            <div class="ds-note" data-notes="package" hidden>
+              <i>03</i>
+              <p>同一型号常有 PDIP、CERDIP、PLCC 多种封装：引脚数可能相同，跨距与高度不同。</p>
+            </div>
+            <div class="ds-note" data-notes="package" hidden>
+              <i>04</i>
+              <p>引脚 1 由缺口或圆点标出，编号逆时针递增；装反方向，整颗芯片的电源与地就会对调。</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="ds-source" id="ds-source">来源：Intel 8085A Datasheet · Pin Configuration</p>
+      </div>
+
+      <div class="ds-cross reveal">
+        <div class="ds-cross-head">
+          <span class="mono">CROSS-ARCHITECTURE</span>
+          <h3>同一套读法，四代位宽</h3>
+          <p>把引脚、时序、编码、电气、封装五页摊到四个年代：位宽每翻一倍，地址空间、引脚数与流水线结构随之改变。</p>
+        </div>
+        <div class="ds-matrix-wrap">
+          <table class="ds-matrix">
+            <thead>
+              <tr>
+                <th scope="col">维度</th>
+                <th scope="col" class="is-base"><b>8085A</b><span>1976 · 8 位</span></th>
+                <th scope="col"><b>MC68000</b><span>1979 · 16 位</span></th>
+                <th scope="col"><b>ARM7TDMI</b><span>1995 · 32 位</span></th>
+                <th scope="col"><b>Alpha 21064</b><span>1992 · 64 位</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">数据宽度</th><td class="is-base">8 位</td><td>16 位</td><td>32 位</td><td>64 位</td></tr>
+              <tr><th scope="row">地址空间</th><td class="is-base">16 位 · 64 KB</td><td>24 位 · 16 MB</td><td>32 位 · 4 GB</td><td>64 位虚拟 · 34 位物理</td></tr>
+              <tr><th scope="row">封装</th><td class="is-base">PDIP-40</td><td>PDIP-64 · PGA-68</td><td>核 · 随 SoC 封装</td><td>CPGA-431</td></tr>
+              <tr><th scope="row">供电</th><td class="is-base">+5 V</td><td>+5 V</td><td>3.3 V</td><td>3.3 V</td></tr>
+              <tr><th scope="row">时钟</th><td class="is-base">3.03 MHz</td><td>8–12.5 MHz</td><td>约 66 MHz</td><td>150–200 MHz</td></tr>
+              <tr><th scope="row">指令编码</th><td class="is-base">1–3 字节变长</td><td>16 位字 + 扩展字</td><td>32 位 ARM / 16 位 Thumb</td><td>32 位定长</td></tr>
+              <tr><th scope="row">流水线</th><td class="is-base">顺序执行</td><td>指令预取</td><td>3 级</td><td>7 级整数</td></tr>
+              <tr><th scope="row">代表手册</th><td class="is-base">8085A Datasheet</td><td>M68000 PRM</td><td>ARM Architecture RM</td><td>21064 Manual</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ds-cross-note">手册结构几乎没变，回答的还是同一组问题：多少根线、多少个周期、多少伏、多少毫米。其余架构族同样收进手册索引。</p>
+      </div>
+
+      <div class="ds-archive reveal" id="ds-archive">
+        <div class="ds-archive-head">
+          <div>
+            <span class="mono">MANUAL ARCHIVE</span>
+            <h3>194 份手册的五页读法</h3>
+            <p>数据手册、编程手册、架构参考、勘误与速查表，按架构族排列。每份都能按引脚、时序、指令编码、电气、封装五页翻阅原文片段与页码；没有对应章节时，给出内容最接近的一页并标注。</p>
+          </div>
+          <ul class="ds-archive-stats">
+            <li><b id="ds-doc-count">194</b><span>份文档</span></li>
+            <li><b id="ds-fam-count">—</b><span>个架构族</span></li>
+            <li><b id="ds-page-count">—</b><span>页</span></li>
+            <li><b id="ds-unit-count">—</b><span>个原文页</span></li>
+            <li><b id="ds-size-total">—</b><span>总容量</span></li>
+          </ul>
+        </div>
+        <div class="ds-archive-tools">
+          <label class="ds-doc-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.4" />
+              <path d="M13 13l4 4" />
+            </svg>
+            <input id="ds-doc-search" type="search" placeholder="搜索型号 / 文档名，如 68000、ARM、errata" aria-label="搜索手册">
+          </label>
+          <label class="ds-doc-family">
+            <span class="mono">FAMILY</span>
+            <select id="ds-doc-family" aria-label="按架构族筛选"></select>
+          </label>
+        </div>
+        <div class="ds-reader" id="ds-reader" hidden>
+          <div class="ds-reader-top">
+            <div class="ds-reader-id">
+              <span class="mono" id="dsr-fam">—</span>
+              <h4 id="dsr-title">—</h4>
+              <p id="dsr-meta">—</p>
+            </div>
+            <div class="ds-reader-actions">
+              <button type="button" id="dsr-prev" class="dsr-btn" aria-label="上一份手册">←</button>
+              <button type="button" id="dsr-next" class="dsr-btn" aria-label="下一份手册">→</button>
+              <button type="button" id="dsr-close" class="dsr-btn dsr-close">收起</button>
+            </div>
+          </div>
+          <div class="dsr-sib" id="dsr-sib" hidden></div>
+          <div class="ds-tabs dsr-tabs" role="tablist" aria-label="该手册的五页读法">
+            <button type="button" role="tab" data-rd="pin" class="on" aria-selected="true">引脚 <b>—</b></button>
+            <button type="button" role="tab" data-rd="timing" aria-selected="false">时序 <b>—</b></button>
+            <button type="button" role="tab" data-rd="opcode" aria-selected="false">指令编码 <b>—</b></button>
+            <button type="button" role="tab" data-rd="electric" aria-selected="false">电气 <b>—</b></button>
+            <button type="button" role="tab" data-rd="package" aria-selected="false">封装 <b>—</b></button>
+          </div>
+          <div class="dsr-page">
+            <div class="dsr-page-head">
+              <span class="mono" id="dsr-ref">—</span>
+              <span class="mono" id="dsr-hit">—</span>
+            </div>
+            <div class="dsr-shot" id="dsr-shot" hidden>
+              <a id="dsr-img-link" href="#" target="_blank" rel="noopener">
+                <img id="dsr-img" alt="扫描件原件页">
+              </a>
+            </div>
+            <pre class="dsr-text" id="dsr-text">—</pre>
+          </div>
+          <p class="dsr-note" id="dsr-note"></p>
+        </div>
+
+        <div class="ds-doc-list" id="ds-doc-list" role="list"></div>
+        <p class="ds-doc-foot" id="ds-doc-foot">全部 194 份</p>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-left">
+        <span class="mono">SILICON ATLAS</span>
+        <p>交互式 CPU 学习项目。</p>
+      </div>
+      <div class="footer-right">
+        <p>裸片模型基于公开资料重构，区块位置与比例经过简化，不代表厂商官方版图。</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <div class="arch-modal" id="arch-modal" hidden>
+    <div class="arch-modal-backdrop" data-close></div>
+    <div class="arch-modal-panel" role="dialog" aria-modal="true" aria-labelledby="arch-modal-title">
+      <button type="button" class="arch-modal-close" data-close aria-label="关闭">✕</button>
+      <div class="arch-modal-grid">
+        <div class="arch-diagram-col">
+          <div class="arch-diagram-head">
+            <span class="mono">MICROARCHITECTURE</span>
+            <b>数据通路示意</b>
+          </div>
+          <div class="arch-diagram" id="arch-diagram"></div>
+          <p class="arch-diagram-note">方块为功能单元，横条为片内总线；示意性组织图，非官方版图。</p>
+        </div>
+        <div class="arch-sheet">
+          <p class="arch-vendor mono" id="arch-vendor"></p>
+          <h3 id="arch-modal-title"></h3>
+          <p class="arch-tag" id="arch-tag"></p>
+          <p class="arch-summary" id="arch-summary"></p>
+          <div class="arch-specs" id="arch-specs"></div>
+          <div class="arch-notes" id="arch-notes"></div>
+          <div class="arch-block arch-block-layout">
+            <span class="mono">LAYOUT</span>
+            <p id="arch-layout"></p>
+          </div>
+          <div class="arch-block arch-block-legacy">
+            <span class="mono">LEGACY</span>
+            <p id="arch-legacy"></p>
+          </div>
+          <a class="arch-lab-link" id="arch-lab-link" href="#lab" hidden>在实验室拆开看 →</a>
+        </div>
+      </div>
+      <div class="arch-modal-nav">
+        <button type="button" id="arch-prev">← 上一份</button>
+        <span class="mono" id="arch-index"></span>
+        <button type="button" id="arch-next">下一份 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="present-bar" id="present-bar" hidden>
+    <button type="button" class="pb-arrow" id="pb-prev" aria-label="上一步">←</button>
+    <div class="pb-info">
+      <b id="pb-index">1 / 6</b>
+      <span id="pb-name">整体封装</span>
+    </div>
+    <button type="button" class="pb-arrow" id="pb-next" aria-label="下一步">→</button>
+    <button type="button" class="pb-exit" id="pb-exit">退出讲解</button>
+  </div>
+
+  <noscript>
+    <div class="noscript">本站的电路背景与芯片模型需要启用 JavaScript 才能运行。</div>
+  </noscript>
+
+  <script src="assets/js/circuit-bg.js?v=20261211a"></script>
+  <script src="assets/js/cpus.js?v=20261211b"></script>
+  <script src="assets/js/archive-data.js"></script>
+  <script src="assets/js/models.js"></script>
+  <script src="assets/js/die-layout.js?v=20261211b"></script>
+  <script src="assets/js/datasheets.js"></script>
+  <script src="assets/js/manual-reads.js"></script>
+  <script src="assets/js/main.js?v=20261211f"></script>
+  <script src="assets/js/chip-preview.js?v=20261128b"></script>
+  <script src="assets/js/archive.js?v=20261128a"></script>
+  <script src="assets/js/layer-visuals.js"></script>
+</body>
+
+</html>
