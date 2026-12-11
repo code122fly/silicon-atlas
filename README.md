@@ -4,7 +4,7 @@ An interactive 3D CPU lab that takes 77 processors from package to die to nanosc
 
 一块硅片里的城市：把 77 种处理器按数据手册的真实尺寸建成 3D 模型，拆开封装、裸片与版图，看清核心、缓存、互连怎么排布，信号从哪里出发、停在哪里。
 
-![SILICON ATLAS](docs/shot-hero.png)
+![SILICON ATLAS](/shot-hero.png)
 
 ---
 
